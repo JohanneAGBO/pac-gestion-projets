@@ -1,0 +1,20 @@
+# Dépendances Composer
+vendor/
+
+# Fichiers sensibles
+config/connexion.php
+config/mail.php
+.env
+
+# Uploads
+uploads/
+
+# Fichiers SQL locaux
+*.sql
+deploy_export.sql
+
+# Divers
+.DS_Store
+Thumbs.db
+*.log
+.claude/

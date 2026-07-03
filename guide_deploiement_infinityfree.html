@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Guide de Déploiement — Application PAC sur InfinityFree</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; color: #1e293b; background: #fff; padding: 40px; max-width: 800px; margin: auto; }
+
+        h1 { font-size: 22px; color: #4f46e5; border-bottom: 3px solid #4f46e5; padding-bottom: 10px; margin-bottom: 6px; }
+        .subtitle { font-size: 12px; color: #64748b; margin-bottom: 30px; }
+
+        h2 { font-size: 15px; color: #1e293b; background: #f1f5f9; border-left: 4px solid #4f46e5; padding: 8px 12px; margin: 28px 0 12px; border-radius: 0 6px 6px 0; }
+
+        h3 { font-size: 13px; font-weight: 700; color: #334155; margin: 16px 0 6px; }
+
+        p { line-height: 1.7; color: #475569; margin-bottom: 8px; }
+
+        ol, ul { padding-left: 20px; margin-bottom: 10px; }
+        li { line-height: 1.8; color: #475569; }
+
+        code { background: #f1f5f9; color: #4f46e5; font-family: Consolas, monospace; font-size: 12px; padding: 1px 5px; border-radius: 3px; }
+
+        pre {
+            background: #0f172a;
+            color: #e2e8f0;
+            font-family: Consolas, monospace;
+            font-size: 12px;
+            padding: 14px 16px;
+            border-radius: 8px;
+            margin: 10px 0;
+            line-height: 1.7;
+            white-space: pre-wrap;
+        }
+        pre .comment { color: #64748b; }
+        pre .val { color: #34d399; }
+        pre .key { color: #93c5fd; }
+
+        .alert {
+            padding: 10px 14px;
+            border-radius: 6px;
+            margin: 12px 0;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+        .alert-info { background: #eff6ff; border-left: 4px solid #3b82f6; color: #1e40af; }
+        .alert-warning { background: #fefce8; border-left: 4px solid #eab308; color: #854d0e; }
+        .alert-success { background: #f0fdf4; border-left: 4px solid #22c55e; color: #15803d; }
+
+        .step-box {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin: 10px 0;
+        }
+        .step-num {
+            display: inline-block;
+            background: #4f46e5;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            width: 22px; height: 22px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 22px;
+            margin-right: 8px;
+        }
+        .step-title { font-weight: 700; color: #1e293b; font-size: 13px; }
+
+        table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12px; }
+        th { background: #4f46e5; color: #fff; padding: 8px 12px; text-align: left; }
+        td { padding: 7px 12px; border-bottom: 1px solid #e2e8f0; }
+        tr:nth-child(even) td { background: #f8fafc; }
+
+        .footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #94a3b8; text-align: center; }
+
+        @media print {
+            body { padding: 20px; }
+            .no-print { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="no-print" style="background:#4f46e5;color:#fff;padding:12px 16px;border-radius:8px;margin-bottom:24px;font-size:12px;">
+    💡 Pour enregistrer en PDF : appuie sur <strong>Ctrl+P</strong> → dans "Destination" choisis <strong>"Enregistrer au format PDF"</strong> → clique Enregistrer.
+</div>
+
+<h1>Guide de Déploiement — Application PAC</h1>
+<p class="subtitle">Procédure complète pour héberger l'application sur InfinityFree (hébergement gratuit) · Rédigé le <?= date('d/m/Y') ?></p>
+
+<!-- ===================== CONTEXTE ===================== -->
+<h2>1. Contexte & Prérequis</h2>
+<p>L'application de suivi de projets du Port Autonome de Cotonou (PAC) est développée en PHP + MySQL et tourne localement sur WAMP. Cette procédure permet de la rendre accessible depuis n'importe quel appareil connecté à Internet.</p>
+
+<h3>Prérequis sur le PC de développement</h3>
+<ul>
+    <li>WAMP installé et fonctionnel avec la base <code>suivi_projets_pac</code></li>
+    <li>Un navigateur web</li>
+    <li>FileZilla Client installé (filezilla-project.org)</li>
+</ul>
+
+<!-- ===================== ÉTAPE 1 ===================== -->
+<h2>2. Exporter la base de données</h2>
+<p>On exporte la base locale en fichier SQL via la commande suivante dans Git Bash ou le terminal WAMP :</p>
+
+<pre><span class="comment"># Naviguer dans le dossier MySQL de WAMP</span>
+cd /c/wamp64/bin/mysql/mysql8.x.x/bin
+
+<span class="comment"># Exporter SANS les triggers (obligatoire pour InfinityFree)</span>
+./mysqldump.exe -u root --no-tablespaces --skip-triggers suivi_projets_pac > /c/wamp64/www/projet_pac/deploy_export.sql</pre>
+
+<div class="alert alert-warning">
+    ⚠️ <strong>Important :</strong> Le flag <code>--skip-triggers</code> est indispensable. InfinityFree interdit les TRIGGERS aux utilisateurs gratuits — sans ce flag l'import échoue avec une erreur "accès refusé".
+</div>
+
+Le fichier <code>deploy_export.sql</code> est généré dans le dossier du projet.
+
+<!-- ===================== ÉTAPE 2 ===================== -->
+<h2>3. Créer un compte InfinityFree</h2>
+
+<div class="step-box">
+    <span class="step-num">1</span><span class="step-title">Aller sur infinityfree.com</span>
+    <p style="margin-top:6px;">Créer un compte gratuit → créer un "Hosting Account" → noter le sous-domaine attribué.</p>
+</div>
+
+<div class="step-box">
+    <span class="step-num">2</span><span class="step-title">Créer la base de données MySQL</span>
+    <p style="margin-top:6px;">Dans le panneau InfinityFree → <strong>MySQL Databases</strong> → créer une nouvelle base. Récupérer les 4 identifiants affichés :</p>
+    <table>
+        <tr><th>Information</th><th>Exemple</th><th>Utilisation</th></tr>
+        <tr><td>MySQL Server (Host)</td><td>sql204.infinityfree.com</td><td>$host dans connexion.php</td></tr>
+        <tr><td>Database Name</td><td>if0_42222950_suivi_projets_pac</td><td>$db dans connexion.php</td></tr>
+        <tr><td>MySQL Username</td><td>if0_42222950</td><td>$user dans connexion.php</td></tr>
+        <tr><td>MySQL Password</td><td>MotDePasseChoisi</td><td>$pass dans connexion.php</td></tr>
+    </table>
+</div>
+
+<!-- ===================== ÉTAPE 3 ===================== -->
+<h2>4. Modifier connexion.php</h2>
+<p>Avant d'uploader, modifier le fichier <code>config/connexion.php</code> avec les identifiants InfinityFree :</p>
+
+<pre><span class="key">$host</span>    = <span class="val">'sql204.infinityfree.com'</span>;
+<span class="key">$db</span>      = <span class="val">'if0_42222950_suivi_projets_pac'</span>;
+<span class="key">$user</span>    = <span class="val">'if0_42222950'</span>;
+<span class="key">$pass</span>    = <span class="val">'MotDePasseChoisi'</span>;</pre>
+
+<div class="alert alert-info">
+    ℹ️ Après le déploiement, remettre les valeurs locales dans connexion.php pour continuer à développer sur WAMP :<br><br>
+    <code>$host = '127.0.0.1';</code> &nbsp; <code>$db = 'suivi_projets_pac';</code> &nbsp; <code>$user = 'root';</code> &nbsp; <code>$pass = '';</code>
+</div>
+
+<!-- ===================== ÉTAPE 4 ===================== -->
+<h2>5. Importer la base de données sur InfinityFree</h2>
+
+<ol>
+    <li>Dans InfinityFree → <strong>MySQL Databases</strong> → cliquer sur <strong>phpMyAdmin</strong></li>
+    <li>Dans phpMyAdmin, sélectionner la base créée dans le menu gauche</li>
+    <li>Cliquer sur l'onglet <strong>"Importer"</strong></li>
+    <li>Cliquer <strong>"Choisir un fichier"</strong> → sélectionner <code>deploy_export.sql</code></li>
+    <li>Cliquer <strong>"Exécuter"</strong> — attendre le message de succès</li>
+</ol>
+
+<div class="alert alert-success">
+    ✓ Si le message "Importation réussie" s'affiche, la base de données est opérationnelle en ligne.
+</div>
+
+<!-- ===================== ÉTAPE 5 ===================== -->
+<h2>6. Uploader les fichiers via FileZilla</h2>
+
+<h3>Récupérer les identifiants FTP</h3>
+<p>Dans InfinityFree → <strong>FTP Accounts</strong> → noter :</p>
+<table>
+    <tr><th>Champ FileZilla</th><th>Valeur</th></tr>
+    <tr><td>Hôte</td><td>ftpupload.net</td></tr>
+    <tr><td>Identifiant</td><td>if0_42222950</td></tr>
+    <tr><td>Mot de passe</td><td>Mot de passe du compte</td></tr>
+    <tr><td>Port</td><td>21</td></tr>
+</table>
+
+<h3>Connexion et transfert dans FileZilla</h3>
+<ol>
+    <li>Ouvrir FileZilla → remplir les 4 champs en haut → cliquer <strong>"Connexion rapide"</strong></li>
+    <li>Panneau droit : double-cliquer sur le dossier <strong><code>htdocs</code></strong> pour entrer dedans</li>
+    <li>Panneau gauche : naviguer vers <code>C:\wamp64\www\projet_pac\</code></li>
+    <li>Dans le panneau gauche, faire <strong>Ctrl+A</strong> pour tout sélectionner</li>
+    <li>Clic droit → <strong>"Téléverser"</strong></li>
+    <li>Attendre que la file de transfert soit vide</li>
+</ol>
+
+<div class="alert alert-warning">
+    ⚠️ <strong>Attention :</strong> Les fichiers doivent être téléversés <strong>à l'intérieur de <code>htdocs</code></strong>, pas au même niveau. Vérifier que le chemin dans le panneau droit affiche bien <code>/htdocs</code> avant de lancer le transfert.
+</div>
+
+<!-- ===================== ÉTAPE 6 ===================== -->
+<h2>7. Supprimer la page par défaut InfinityFree</h2>
+<p>InfinityFree place un fichier <code>index.html</code> dans <code>htdocs</code> qui bloque l'application.</p>
+<ol>
+    <li>Dans FileZilla, panneau droit (dans <code>htdocs</code>), trouver <code>index.html</code></li>
+    <li>Clic droit → <strong>Supprimer</strong></li>
+</ol>
+
+<!-- ===================== ÉTAPE 7 ===================== -->
+<h2>8. Accéder à l'application</h2>
+<p>L'application est accessible à l'URL :</p>
+<pre>http://VOTRE_SOUS_DOMAINE/auth/login.php</pre>
+<p>Cette URL peut être partagée avec tous les utilisateurs (directeur, chefs de projet, administrateur). Ils se connectent avec leurs identifiants habituels.</p>
+
+<!-- ===================== MISE À JOUR ===================== -->
+<h2>9. Mettre à jour l'application (après modifications)</h2>
+<p>À chaque fois qu'une modification est faite en local et doit être répercutée en ligne :</p>
+<ol>
+    <li>Modifier <code>connexion.php</code> avec les identifiants InfinityFree</li>
+    <li>Dans FileZilla, re-téléverser uniquement les fichiers modifiés dans <code>htdocs</code></li>
+    <li>Remettre <code>connexion.php</code> en local (<code>127.0.0.1 / root / ""</code>)</li>
+</ol>
+
+<div class="alert alert-info">
+    ℹ️ <strong>Rappel :</strong> Les données saisies en ligne (sur InfinityFree) et en local (sur WAMP) sont dans deux bases séparées. Pour consulter les données en ligne, utiliser phpMyAdmin d'InfinityFree.
+</div>
+
+<!-- ===================== RÉSUMÉ ===================== -->
+<h2>10. Résumé des informations du compte</h2>
+<table>
+    <tr><th>Élément</th><th>Valeur</th></tr>
+    <tr><td>Hébergeur</td><td>InfinityFree (gratuit)</td></tr>
+    <tr><td>URL de l'application</td><td>http://pacgestionprojets.site.je/auth/login.php</td></tr>
+    <tr><td>MySQL Host</td><td>sql204.infinityfree.com</td></tr>
+    <tr><td>Nom de la base</td><td>if0_42222950_suivi_projets_pac</td></tr>
+    <tr><td>Utilisateur MySQL / FTP</td><td>if0_42222950</td></tr>
+    <tr><td>FTP Host</td><td>ftpupload.net</td></tr>
+    <tr><td>Port FTP</td><td>21</td></tr>
+</table>
+
+<div class="footer">
+    Application de Suivi de Projets — Port Autonome de Cotonou (PAC) · Guide rédigé lors du déploiement initial
+</div>
+
+</body>
+</html>
